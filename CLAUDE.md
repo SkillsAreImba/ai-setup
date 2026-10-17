@@ -19,7 +19,7 @@ detail, and Claude-Code-only imports (RTK hook usage, full disk layout).
 - Cheap tools first (Grep/Glob). Heavy tools (Agent/Explore) only when insufficient.
 
 ## Writing
-- Content generation: read `System/AI-Context/My Writing Style.md` first. Match the user's voice. Never sound corporate or generic.
+- Emails: the ObsiVault `email` skill (`/data/obsivault/.claude/skills/email/`). His voice = his sent emails + `Brain/Email/lessons.md`, never a generic style. Never sound corporate or generic.
 
 ## Doc freshness
 - Session start: read the project's `docs/INDEX.md`. The SSOT files it lists are source of truth.

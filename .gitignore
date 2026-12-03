@@ -104,3 +104,12 @@ skills/synced/
 plugins/synced/
 plugins/.last_inuse_sweep
 plugins/plugin-directory-cache*.json
+.gstack/
+# Runtime state (machine-local)
+chrome/
+daemon/
+jobs/
+loops/
+uploads/
+plugins/
+mcp-needs-auth-cache.json

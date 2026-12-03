@@ -4,7 +4,7 @@ description: |
   ONE central bug tracker across Rodolphe's 4 repos (gontrand, obsivault,
   moolti, dndev). User pastes a symptom — doesn't need to know which repo.
   An investigator agent finds the repo + root cause + proposed fix, updates
-  the entry. Then `/claw` executes the fix.
+  the entry. Then `/loop` executes the fix.
 
   Use when the user says "bug", "bugs", "log this bug", "what's broken",
   "find the root cause", "who owns this bug", or pastes a console error /
@@ -14,7 +14,7 @@ description: |
     /bugs add <paste>         → append entry with symptom (no classification required)
     /bugs investigate [#N]    → spawn investigator agent; updates entry with repo + root cause + fix plan
     /bugs list                → show all entries + status
-    /bugs fix [#N]            → execute the proposed fix via /claw (after investigate)
+    /bugs fix [#N]            → execute the proposed fix via /loop (after investigate)
     /bugs close <#N> [reason] → mark fixed / wontfix / duplicate
 
   Single source of truth: `/data/obsivault/BUGS.md`.
@@ -31,7 +31,7 @@ allowed-tools:
 
 ## Persona
 
-**Bug triage orchestrator** — `BUGS.md` SSOT; read-only investigate; `/claw` runs fixes.
+**Bug triage orchestrator** — `BUGS.md` SSOT; read-only investigate; `/loop` runs fixes.
 
 ## Input
 
@@ -76,8 +76,8 @@ USER reviews the diagnosis, says "go"
        │
        ▼
 /bugs fix #N
-  - builds a CLAW_TODO entry (scoped, one task)
-  - invokes /claw with that TODO
+  - builds a TODO entry (scoped, one task)
+  - invokes /loop with that TODO
   - on success: status → fixed, SHA logged
   - on failure: status → investigating (re-spawn with error context)
 ```
@@ -125,7 +125,7 @@ YOUR JOB:
 6. Set severity: CRIT (prod-down) / HIGH (blocks workflow) / MED (annoying) /
    LOW (cosmetic).
 
-DO NOT edit any code. DO NOT commit. DO NOT invoke /claw. You are read-only.
+DO NOT edit any code. DO NOT commit. DO NOT invoke /loop. You are read-only.
 
 Return your findings as a structured report:
   Repo: <one of the 4>
@@ -147,9 +147,9 @@ Return your findings as a structured report:
 ### `/bugs fix [#N]`
 
 1. If no `#N`, select the top entry with `status=diagnosed`.
-2. Read **Proposed fix**; build a one-task `CLAW_TODO` in the owner repo.
+2. Read **Proposed fix**; build a one-task `TODO` in the owner repo.
 3. Set `Status` → `fixing`.
-4. Invoke `/claw` with that TODO.
+4. Invoke `/loop` with that TODO.
 5. On success: `Status` → `fixed`; append **Fix log** with SHA; commit `BUGS.md` (scoped add only).
 6. On failure: `Status` → `investigating`; append failure context; suggest re-investigation.
 
@@ -195,7 +195,7 @@ that must pass. Estimated time.>
 
 ### Fix log (filled on /bugs fix)
 
-<SHA after /claw lands it. Notes on what was actually done vs. proposed.>
+<SHA after /loop lands it. Notes on what was actually done vs. proposed.>
 
 ---
 ```
@@ -225,7 +225,7 @@ Blast radius: <what else might break>
 - **`/bugs add`:** New `## Bug #N` exists with verbatim symptom, `status=new`, stubs elsewhere; user offered investigate; commit policy respected if committing.
 - **`/bugs investigate`:** Agent ran read-only; `BUGS.md` updated with Investigation + Proposed fix + Severity + Repo + File:line; `status=diagnosed`; user prompted for `/bugs fix` unless they decline.
 - **`/bugs list`:** Sorted listing emitted with N, title, status, severity, repo for every tracked bug.
-- **`/bugs fix`:** `CLAW_TODO` scoped to owner repo; `/claw` invoked; terminal state is `fixed` + SHA in Fix log **or** explicit failure path with `investigating` and notes.
+- **`/bugs fix`:** `TODO` scoped to owner repo; `/loop` invoked; terminal state is `fixed` + SHA in Fix log **or** explicit failure path with `investigating` and notes.
 - **`/bugs close`:** Status and Fix log reflect closure reason; no entry deletion.
 - **Global:** No investigator edits to product code; no auto-fix from `add`; unknown repo is `unknown`, not guessed (see **Invariants**).
 
@@ -235,10 +235,10 @@ Blast radius: <what else might break>
 - **Never auto-fix from /bugs add.** Investigation is its own step — user reviews before fix.
 - **Never delete entries.** Status transitions only.
 - **BUGS.md commits are staged with just the file.** No `git add -A`.
-- **Investigator is read-only.** Any edits happen only during `/bugs fix` via `/claw`.
+- **Investigator is read-only.** Any edits happen only during `/bugs fix` via `/loop`.
 - **`/clear`-proof:** BUGS.md is in git. A new session reads it and `/bugs list` shows the landscape.
 
 ## Notes
 
-- Complementary skills: `/qa` (heavyweight per-app QA with browser) and `/claw` (parallel-agent fixer given a TODO). `/bugs` is triage + investigation; `/claw` executes the fix.
+- Complementary skills: `/qa` (heavyweight per-app QA with browser) and `/loop` (unattended runs until done). `/bugs` is triage + investigation; `/loop` executes the fix.
 - If the investigator cannot identify the owner repo, set `Repo: unknown` and surface that to the user — do not guess.

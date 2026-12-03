@@ -1,4 +1,12 @@
 {
+  "permissions": {
+    "deny": [
+      "mcp__claude_ai_Gmail__send_message",
+      "mcp__claude_ai_Gmail__reply",
+      "mcp__claude_ai_Gmail__forward"
+    ]
+  },
+  "model": "opus",
   "hooks": {
     "PreToolUse": [
       {
@@ -6,21 +14,58 @@
         "hooks": [
           {
             "type": "command",
-            "command": "$HOME/.claude/hooks/rtk-rewrite.sh"
-          },
+            "command": "$HOME/.claude/hooks/safety-check.sh"
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
           {
             "type": "command",
-            "command": "$HOME/.claude/hooks/safety-check.sh"
+            "command": "bash \"$HOME/.claude/hooks/dndev.sh\" guard-bash"
+          }
+        ]
+      },
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$HOME/.claude/hooks/dndev.sh\" guard-write"
           }
         ]
       }
     ],
-    "UserPromptSubmit": [
+    "SessionStart": [
       {
+        "matcher": "",
         "hooks": [
           {
             "type": "command",
-            "command": "echo 'REMINDER: cheap path = wrong path. Verify state before/after every action. State risks BEFORE acting on destructive ops. Use nohup+setsid+disown for SSH backgrounding. Use /usr/bin/sleep absolute path. Diagnose root cause before retrying.'"
+            "command": "bash \"$HOME/.claude/hooks/dndev.sh\" session-start"
+          }
+        ]
+      }
+    ],
+    "SubagentStart": [
+      {
+        "matcher": "",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$HOME/.claude/hooks/dndev.sh\" session-start subagent"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "mcp__donotdev__lookup_symbol",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$HOME/.claude/hooks/dndev.sh\" record-lookup"
           }
         ]
       }
@@ -36,19 +81,21 @@
   },
   "alwaysThinkingEnabled": true,
   "effortLevel": "high",
+  "modelSettings": {
+    "claude-opus-5-5": {
+      "effortLevel": "high"
+    },
+    "claude-fable-5-2": {
+      "effortLevel": "high"
+    }
+  },
   "voice": {
     "enabled": true,
     "mode": "hold"
   },
   "autoMemoryEnabled": false,
   "skipDangerousModePermissionPrompt": true,
-  "voiceEnabled": true,
-  "model": "opus",
-  "permissions": {
-    "deny": [
-      "mcp__claude_ai_Gmail__send_message",
-      "mcp__claude_ai_Gmail__reply",
-      "mcp__claude_ai_Gmail__forward"
-    ]
-  }
+  "theme": "dark",
+  "agentPushNotifEnabled": true,
+  "voiceEnabled": true
 }

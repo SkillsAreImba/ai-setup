@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Claude Code status line — zero dependencies."""
-import json, sys, os
+import json, sys, os, time
 
 data = json.load(sys.stdin)
 
@@ -8,10 +8,7 @@ data = json.load(sys.stdin)
 model = data.get("model", {}).get("display_name", "?")
 cwd = data.get("workspace", {}).get("current_dir") or data.get("cwd", "?")
 pct = data.get("context_window", {}).get("used_percentage")
-usage = data.get("context_window", {}).get("current_usage", {})
-in_tok = usage.get("input_tokens")
-out_tok = usage.get("output_tokens")
-cache_tok = usage.get("cache_read_input_tokens", 0)
+limits = data.get("rate_limits") or {}
 
 # --- Colors ---
 R = "\033[0m"
@@ -22,15 +19,29 @@ C_GREEN = "\033[38;5;71m"
 C_ORANGE = "\033[38;5;214m"
 C_RED = "\033[38;5;196m"
 C_EMPTY = "\033[38;5;238m"
-C_TOK = "\033[38;5;180m"
+C_LBL = "\033[38;5;180m"
 C_BRANCH = "\033[38;5;183m"
 C_CWD = "\033[38;5;251m"
 C_SEP = "\033[38;5;240m"
 SEP = f"{C_SEP} | {R}"
 
-def fmt(n):
-    if n is None: return "0"
-    return f"{n/1000:.1f}k" if n >= 1000 else str(n)
+def color(p):
+    return C_RED if p >= 90 else C_ORANGE if p >= 70 else C_GREEN
+
+def quota(label, key):
+    w = limits.get(key) or {}
+    p = w.get("used_percentage")
+    if p is None:
+        return None
+    out = f"{C_LBL}{label}{R} {color(p)}{p:.0f}%{R}"
+    reset = w.get("resets_at")
+    if reset and key == "five_hour":
+        out += f" {DIM}{time.strftime('%H:%M', time.localtime(reset))}{R}"
+    elif reset and key == "seven_day":
+        week = 7 * 86400
+        elapsed = min(max((time.time() - (reset - week)) / week * 100, 0), 100)
+        out += f"{DIM}/{elapsed:.0f}%{R}"
+    return out
 
 # --- Model ---
 parts = [f"{C_MODEL}{BOLD}{model}{R}"]
@@ -40,15 +51,14 @@ if pct is not None:
     W = 20
     filled = int(pct * W / 100)
     empty = W - filled
-    c = C_RED if pct >= 90 else C_ORANGE if pct >= 70 else C_GREEN
+    c = color(pct)
     bar = f"{c}[{'█' * filled}{C_EMPTY}{'░' * empty}{c}]{R} {c}{pct:.0f}%{R}"
     parts.append(bar)
 
-# --- Tokens ---
-if in_tok is not None:
-    parts.append(f"{C_TOK}in:{fmt(in_tok)} out:{fmt(out_tok)} cache:{fmt(cache_tok)}{R}")
-else:
-    parts.append(f"{DIM}{C_TOK}no msgs{R}")
+# --- Quotas (5h / weekly) ---
+for q in (quota("5h", "five_hour"), quota("7d", "seven_day")):
+    if q:
+        parts.append(q)
 
 # --- Git branch ---
 try:

@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Decisions</title>
+<!--
+  Decision page template (skill: ~/.claude/skills/decide/SKILL.md).
+  Fill ONLY the JSON data block (the script element with id "decisions", type application/json). Never edit the CSS/JS below:
+  every decision page looks and behaves the same.
+-->
+<style>
+  :root { --bg:#0f1115; --panel:#161a21; --line:#262c36; --text:#e6e9ef; --muted:#9aa3b2; --accent:#7aa2f7; --ok:#7dcfa0; --warn:#e0af68; --bad:#f7768e; --alt:#bb9af7; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:15px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width:1100px; margin:0 auto; padding:32px 20px 120px; }
+  h1 { font-size:26px; margin:0 0 6px; }
+  h2 { font-size:18px; margin:36px 0 12px; color:var(--muted); font-weight:600; }
+  .sub { color:var(--muted); margin:0 0 16px; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:18px 20px; margin:14px 0; }
+  .card.decided { border-color:#2f3a4a; }
+  .card h3 { margin:0 0 4px; font-size:17px; }
+  .meta { color:var(--muted); font-size:13px; margin-bottom:10px; }
+  .tag { display:inline-block; font-size:12px; padding:1px 8px; border-radius:99px; border:1px solid var(--line); margin-inline-end:6px; }
+  .tag.rec { color:var(--ok); border-color:#2f5a44; }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:10px 24px; }
+  @media (max-width:760px){ .grid { grid-template-columns:1fr; } }
+  h4 { margin:6px 0 2px; font-size:13px; color:var(--muted); font-weight:600; }
+  ul { margin:0; padding-inline-start:18px; } li { margin:2px 0; }
+  p { margin:4px 0; }
+  .opt { border:1px solid var(--line); border-radius:8px; padding:10px 14px; margin:10px 0; }
+  .opt > h4 { color:var(--alt); font-size:14px; margin-top:0; }
+  .decide { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:14px; padding-top:12px; border-top:1px solid var(--line); }
+  .decide label { cursor:pointer; padding:4px 12px; border:1px solid var(--line); border-radius:6px; font-size:14px; user-select:none; }
+  .decide input[type=radio] { display:none; }
+  .decide label:has(input:checked) { border-color:currentColor; background:#1d222b; }
+  .decide label.c-validate:has(input:checked) { color:var(--ok); }
+  .decide label.c-redesign:has(input:checked) { color:var(--warn); }
+  .decide label.c-drop:has(input:checked) { color:var(--bad); }
+  .decide label.c-option:has(input:checked) { color:var(--alt); }
+  .decide textarea { flex:1 1 260px; min-height:34px; background:#0f1218; color:var(--text); border:1px solid var(--line); border-radius:6px; padding:6px 8px; font:inherit; font-size:14px; }
+  code { background:#1d222b; padding:1px 5px; border-radius:4px; font-size:13px; }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  th, td { text-align:start; padding:6px 8px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { color:var(--muted); font-weight:600; }
+  .bar { position:fixed; inset-inline:0; bottom:0; background:#0b0d11ee; border-top:1px solid var(--line); padding:12px 20px; display:flex; gap:12px; align-items:center; justify-content:center; }
+  .bar button { background:var(--accent); color:#0b0d11; border:0; border-radius:6px; padding:8px 16px; font:inherit; font-weight:600; cursor:pointer; }
+  .bar span { color:var(--muted); font-size:13px; }
+</style>
+</head>
+<body>
+<main id="app"></main>
+<div class="bar"><button id="copy">Copy decisions</button><span id="status"></span></div>
+
+<script id="decisions" type="application/json">
+{
+  "id": "YYYY-MM-DD-slug",
+  "title": "Decision title",
+  "context": "What this is about, in plain words, and where the source material is.",
+  "done": [],
+  "items": [
+    {
+      "id": "D1",
+      "title": "Proposal (Validate / Redesign / Drop)",
+      "tags": ["effort S"],
+      "rec": "Validate",
+      "what": "What would change, concretely.",
+      "pros": ["..."],
+      "cons": ["..."],
+      "facts": { "API change": "None.", "Impact on existing apps": "..." },
+      "decision": null,
+      "note": ""
+    },
+    {
+      "id": "D2",
+      "title": "Choice between alternatives",
+      "rec": "B",
+      "what": "The problem, in plain words.",
+      "options": [
+        { "label": "A", "title": "First way", "what": "...", "pros": ["..."], "cons": ["..."], "facts": { "API change": "..." } },
+        { "label": "B", "title": "Second way", "what": "...", "pros": ["..."], "cons": ["..."], "facts": { "API change": "..." } }
+      ],
+      "decision": null,
+      "note": ""
+    }
+  ],
+  "after": []
+}
+</script>
+
+<script>
+const D = JSON.parse(document.getElementById('decisions').textContent);
+document.title = D.title;
+const str = s => String(s ?? ''); // fields may hold inline HTML (<code>, <b>): authored by the agent, not user input
+const list = a => (a && a.length) ? `<ul>${a.map(x => `<li>${str(x)}</li>`).join('')}</ul>` : '<p>—</p>';
+const facts = f => f ? Object.entries(f).map(([k, v]) => `<div><h4>${str(k)}</h4><p>${str(v)}</p></div>`).join('') : '';
+const block = o => `<p>${str(o.what)}</p><div class="grid"><div><h4>Pros</h4>${list(o.pros)}</div><div><h4>Cons / trade-offs</h4>${list(o.cons)}</div>${facts(o.facts)}</div>`;
+const choicesOf = it => it.choices
+  ?? (it.options ? [...it.options.map(o => o.label), 'Redesign', 'Drop'] : ['Validate', 'Redesign', 'Drop']);
+const cls = c => ['Validate', 'Redesign', 'Drop'].includes(c) ? 'c-' + c.toLowerCase() : 'c-option';
+
+let html = `<h1>${str(D.title)}</h1><p class="sub">${str(D.context)}</p>`;
+if (D.done && D.done.length) {
+  html += `<h2>Already done (no decision needed)</h2><table><tr><th>Item</th><th>State</th></tr>${D.done.map(d => `<tr><td>${str(d.item)}</td><td>${str(d.state)}</td></tr>`).join('')}</table>`;
+}
+html += `<h2>Decisions</h2>`;
+for (const it of D.items) {
+  const tags = (it.tags || []).map(t => `<span class="tag">${str(t)}</span>`).join('') + (it.rec ? `<span class="tag rec">Rec. ${str(it.rec)}</span>` : '');
+  const body = it.options
+    ? `<p>${str(it.what)}</p>${it.options.map(o => `<div class="opt"><h4>${str(o.label)} · ${str(o.title)}</h4>${block(o)}</div>`).join('')}`
+    : block(it);
+  const radios = choicesOf(it).map(c => `<label class="${cls(c)}"><input type="radio" name="${str(it.id)}" value="${str(c)}"${it.decision === c ? ' checked' : ''}><span>${str(c)}</span></label>`).join('');
+  html += `<section class="card${it.decision ? ' decided' : ''}"><h3>${str(it.id)} · ${str(it.title)}</h3><div class="meta">${tags}</div>${body}
+    <div class="decide">${radios}<textarea data-note="${str(it.id)}" placeholder="Note (what to redesign, why drop…)">${str(it.note)}</textarea></div></section>`;
+}
+if (D.after && D.after.length) html += `<h2>If validated, in this order</h2><ol>${D.after.map(a => `<li>${str(a)}</li>`).join('')}</ol>`;
+document.getElementById('app').innerHTML = html;
+
+const status = document.getElementById('status');
+const count = () => { status.textContent = `${document.querySelectorAll('.decide input:checked').length} / ${D.items.length} decided`; };
+document.addEventListener('change', count); count();
+document.getElementById('copy').onclick = async () => {
+  const lines = [`Decisions ${D.id}`, ...D.items.map(it => {
+    const c = document.querySelector(`input[name="${it.id}"]:checked`);
+    const n = document.querySelector(`[data-note="${it.id}"]`).value.trim();
+    return `${it.id} ${it.title}: ${c ? c.value.toUpperCase() : 'UNDECIDED'}${n ? ' — ' + n : ''}`;
+  })].join('\n');
+  try { await navigator.clipboard.writeText(lines); status.textContent = 'Copied. Paste it in the chat.'; }
+  catch { window.prompt('Copy:', lines); }
+};
+</script>
+</body>
+</html>

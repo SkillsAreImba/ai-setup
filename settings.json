@@ -68,6 +68,15 @@
             "command": "bash \"$HOME/.claude/hooks/dndev.sh\" record-lookup"
           }
         ]
+      },
+      {
+        "matcher": "Write|Edit|MultiEdit|Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$HOME/.bun/bin/bun\" \"$HOME/.claude/skills/decide/check.mjs\" --hook"
+          }
+        ]
       }
     ]
   },

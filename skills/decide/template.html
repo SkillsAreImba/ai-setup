@@ -7,7 +7,7 @@
 <!--
   Decision page template (skill: ~/.claude/skills/decide/SKILL.md).
   Fill ONLY the JSON data block (the script element with id "decisions", type application/json). Never edit the CSS/JS below:
-  every decision page looks and behaves the same.
+  every decision page looks and behaves the same. check.mjs (next to this file) validates the block; a PostToolUse hook runs it.
 -->
 <style>
   :root { --bg:#0f1115; --panel:#161a21; --line:#262c36; --text:#e6e9ef; --muted:#9aa3b2; --accent:#7aa2f7; --ok:#7dcfa0; --warn:#e0af68; --bad:#f7768e; --alt:#bb9af7; }
@@ -43,6 +43,10 @@
   table { width:100%; border-collapse:collapse; font-size:14px; }
   th, td { text-align:start; padding:6px 8px; border-bottom:1px solid var(--line); vertical-align:top; }
   th { color:var(--muted); font-weight:600; }
+  table.impact { margin-top:12px; font-size:13px; }
+  table.impact td:first-child { color:var(--muted); white-space:nowrap; width:1%; }
+  .unv { display:inline-block; color:var(--bad); border:1px solid #6b2f3a; border-radius:99px; padding:0 7px; font-size:12px; margin-inline-end:4px; }
+  .review { margin-top:10px; padding:8px 12px; border-inline-start:3px solid var(--warn); background:#1a1d24; font-size:14px; }
   .bar { position:fixed; inset-inline:0; bottom:0; background:#0b0d11ee; border-top:1px solid var(--line); padding:12px 20px; display:flex; gap:12px; align-items:center; justify-content:center; }
   .bar button { background:var(--accent); color:#0b0d11; border:0; border-radius:6px; padding:8px 16px; font:inherit; font-weight:600; cursor:pointer; }
   .bar span { color:var(--muted); font-size:13px; }
@@ -54,6 +58,7 @@
 
 <script id="decisions" type="application/json">
 {
+  "schema": 2,
   "id": "YYYY-MM-DD-slug",
   "title": "Decision title",
   "context": "What this is about, in plain words, and where the source material is.",
@@ -64,10 +69,23 @@
       "title": "Proposal (Validate / Redesign / Drop)",
       "tags": ["effort S"],
       "rec": "Validate",
+      "risk": false,
       "what": "What would change, concretely.",
       "pros": ["..."],
       "cons": ["..."],
-      "facts": { "API change": "None.", "Impact on existing apps": "..." },
+      "facts": { "API change": "None." },
+      "impact": [
+        { "dim": "Today", "change": "Why this exists and how it works now.", "evidence": "<code>src/x.ts:42</code>", "verified": true },
+        { "dim": "Prior art", "change": "How others solve it.", "evidence": "Source URL", "verified": true },
+        { "dim": "If dropped", "change": "What happens if nothing changes.", "evidence": "...", "verified": true },
+        { "dim": "Users", "change": "What each app or page shows differently.", "evidence": "...", "verified": true },
+        { "dim": "Code", "change": "Callers per app and package.", "evidence": "grep <code>symbol</code>: 3 hits in shopkb, 0 elsewhere", "verified": true },
+        { "dim": "Data", "change": "n/a: no schema or stored data touched.", "evidence": "No migration in the diff", "verified": true },
+        { "dim": "Platforms", "change": "Firebase and Supabase, Next and Vite, server and client.", "evidence": "...", "verified": true },
+        { "dim": "Perf / cost", "change": "Requests, bundle, quota.", "evidence": "", "verified": false },
+        { "dim": "Rollback", "change": "How to undo and what it costs.", "evidence": "...", "verified": true },
+        { "dim": "Links", "change": "n/a: no other card depends on it.", "evidence": "Page has one card", "verified": true }
+      ],
       "decision": null,
       "note": ""
     },
@@ -75,10 +93,35 @@
       "id": "D2",
       "title": "Choice between alternatives",
       "rec": "B",
+      "risk": true,
+      "review": "What the second reader found and what changed on the card.",
       "what": "The problem, in plain words.",
+      "impact": [
+        { "dim": "Today", "change": "...", "evidence": "...", "verified": true },
+        { "dim": "Prior art", "change": "...", "evidence": "...", "verified": true },
+        { "dim": "If dropped", "change": "...", "evidence": "...", "verified": true }
+      ],
       "options": [
-        { "label": "A", "title": "First way", "what": "...", "pros": ["..."], "cons": ["..."], "facts": { "API change": "..." } },
-        { "label": "B", "title": "Second way", "what": "...", "pros": ["..."], "cons": ["..."], "facts": { "API change": "..." } }
+        { "label": "A", "title": "First way", "what": "...", "pros": ["..."], "cons": ["..."], "facts": { "API change": "..." },
+          "impact": [
+            { "dim": "Users", "change": "...", "evidence": "...", "verified": true },
+            { "dim": "Code", "change": "...", "evidence": "...", "verified": true },
+            { "dim": "Data", "change": "...", "evidence": "...", "verified": true },
+            { "dim": "Platforms", "change": "...", "evidence": "...", "verified": true },
+            { "dim": "Perf / cost", "change": "...", "evidence": "...", "verified": true },
+            { "dim": "Rollback", "change": "...", "evidence": "...", "verified": true },
+            { "dim": "Links", "change": "...", "evidence": "...", "verified": true }
+          ] },
+        { "label": "B", "title": "Second way", "what": "...", "pros": ["..."], "cons": ["..."], "facts": { "API change": "..." },
+          "impact": [
+            { "dim": "Users", "change": "...", "evidence": "...", "verified": true },
+            { "dim": "Code", "change": "...", "evidence": "...", "verified": true },
+            { "dim": "Data", "change": "...", "evidence": "...", "verified": true },
+            { "dim": "Platforms", "change": "...", "evidence": "...", "verified": true },
+            { "dim": "Perf / cost", "change": "...", "evidence": "...", "verified": true },
+            { "dim": "Rollback", "change": "...", "evidence": "...", "verified": true },
+            { "dim": "Links", "change": "...", "evidence": "...", "verified": true }
+          ] }
       ],
       "decision": null,
       "note": ""
@@ -94,7 +137,8 @@ document.title = D.title;
 const str = s => String(s ?? ''); // fields may hold inline HTML (<code>, <b>): authored by the agent, not user input
 const list = a => (a && a.length) ? `<ul>${a.map(x => `<li>${str(x)}</li>`).join('')}</ul>` : '<p>—</p>';
 const facts = f => f ? Object.entries(f).map(([k, v]) => `<div><h4>${str(k)}</h4><p>${str(v)}</p></div>`).join('') : '';
-const block = o => `<p>${str(o.what)}</p><div class="grid"><div><h4>Pros</h4>${list(o.pros)}</div><div><h4>Cons / trade-offs</h4>${list(o.cons)}</div>${facts(o.facts)}</div>`;
+const impact = rows => (rows && rows.length) ? `<table class="impact"><tr><th>Impact</th><th>What changes</th><th>Evidence</th></tr>${rows.map(r => `<tr><td>${str(r.dim)}</td><td>${str(r.change)}</td><td>${r.verified ? '' : '<span class="unv">Unverified</span>'}${str(r.evidence)}</td></tr>`).join('')}</table>` : '';
+const block = o => `<p>${str(o.what)}</p><div class="grid"><div><h4>Pros</h4>${list(o.pros)}</div><div><h4>Cons / trade-offs</h4>${list(o.cons)}</div>${facts(o.facts)}</div>${impact(o.impact)}`;
 const choicesOf = it => it.choices
   ?? (it.options ? [...it.options.map(o => o.label), 'Redesign', 'Drop'] : ['Validate', 'Redesign', 'Drop']);
 const cls = c => ['Validate', 'Redesign', 'Drop'].includes(c) ? 'c-' + c.toLowerCase() : 'c-option';
@@ -107,10 +151,10 @@ html += `<h2>Decisions</h2>`;
 for (const it of D.items) {
   const tags = (it.tags || []).map(t => `<span class="tag">${str(t)}</span>`).join('') + (it.rec ? `<span class="tag rec">Rec. ${str(it.rec)}</span>` : '');
   const body = it.options
-    ? `<p>${str(it.what)}</p>${it.options.map(o => `<div class="opt"><h4>${str(o.label)} · ${str(o.title)}</h4>${block(o)}</div>`).join('')}`
+    ? `<p>${str(it.what)}</p>${impact(it.impact)}${it.options.map(o => `<div class="opt"><h4>${str(o.label)} · ${str(o.title)}</h4>${block(o)}</div>`).join('')}`
     : block(it);
   const radios = choicesOf(it).map(c => `<label class="${cls(c)}"><input type="radio" name="${str(it.id)}" value="${str(c)}"${it.decision === c ? ' checked' : ''}><span>${str(c)}</span></label>`).join('');
-  html += `<section class="card${it.decision ? ' decided' : ''}"><h3>${str(it.id)} · ${str(it.title)}</h3><div class="meta">${tags}</div>${body}
+  html += `<section class="card${it.decision ? ' decided' : ''}"><h3>${str(it.id)} · ${str(it.title)}</h3><div class="meta">${tags}</div>${body}${it.review ? `<p class="review"><b>Second read:</b> ${str(it.review)}</p>` : ''}
     <div class="decide">${radios}<textarea data-note="${str(it.id)}" placeholder="Note (what to redesign, why drop…)">${str(it.note)}</textarea></div></section>`;
 }
 if (D.after && D.after.length) html += `<h2>If validated, in this order</h2><ol>${D.after.map(a => `<li>${str(a)}</li>`).join('')}</ol>`;

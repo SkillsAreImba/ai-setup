@@ -10,27 +10,34 @@
   every decision page looks and behaves the same. check.mjs (next to this file) validates the block; a PostToolUse hook runs it.
 -->
 <style>
-  :root { --bg:#0f1115; --panel:#161a21; --line:#262c36; --text:#e6e9ef; --muted:#9aa3b2; --accent:#7aa2f7; --ok:#7dcfa0; --warn:#e0af68; --bad:#f7768e; --alt:#bb9af7; }
+  :root { --bg:#0f1115; --panel:#161a21; --line:#262c36; --text:#e6e9ef; --muted:#9aa3b2; --accent:#7aa2f7; --ok:#7dcfa0; --warn:#e0af68; --bad:#f7768e; --alt:#bb9af7; --code:#0b0d11; }
   * { box-sizing:border-box; }
-  body { margin:0; background:var(--bg); color:var(--text); font:15px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
-  main { max-width:1100px; margin:0 auto; padding:32px 20px 120px; }
+  body { margin:0; background:var(--bg); color:var(--text); font:16px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width:980px; margin:0 auto; padding:32px 20px 120px; }
   h1 { font-size:26px; margin:0 0 6px; }
   h2 { font-size:18px; margin:36px 0 12px; color:var(--muted); font-weight:600; }
   .sub { color:var(--muted); margin:0 0 16px; }
-  .card { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:18px 20px; margin:14px 0; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:18px 22px; margin:16px 0; }
   .card.decided { border-color:#2f3a4a; }
-  .card h3 { margin:0 0 4px; font-size:17px; }
-  .meta { color:var(--muted); font-size:13px; margin-bottom:10px; }
-  .tag { display:inline-block; font-size:12px; padding:1px 8px; border-radius:99px; border:1px solid var(--line); margin-inline-end:6px; }
+  .card h3 { margin:0 0 6px; font-size:18px; }
+  .meta { margin-bottom:12px; }
+  .tag { display:inline-block; font-size:12px; padding:1px 8px; border-radius:99px; border:1px solid var(--line); margin-inline-end:6px; color:var(--muted); }
   .tag.rec { color:var(--ok); border-color:#2f5a44; }
-  .grid { display:grid; grid-template-columns:1fr 1fr; gap:10px 24px; }
-  @media (max-width:760px){ .grid { grid-template-columns:1fr; } }
-  h4 { margin:6px 0 2px; font-size:13px; color:var(--muted); font-weight:600; }
-  ul { margin:0; padding-inline-start:18px; } li { margin:2px 0; }
-  p { margin:4px 0; }
-  .opt { border:1px solid var(--line); border-radius:8px; padding:10px 14px; margin:10px 0; }
-  .opt > h4 { color:var(--alt); font-size:14px; margin-top:0; }
-  .decide { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:14px; padding-top:12px; border-top:1px solid var(--line); }
+  .tag.risk { color:var(--warn); border-color:#5a4a2f; }
+  .rows { display:grid; grid-template-columns:92px 1fr; gap:10px 16px; align-items:start; }
+  @media (max-width:640px){ .rows { grid-template-columns:1fr; gap:2px 0; } .rows > .k { margin-top:8px; } }
+  .k { font-size:12px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; padding-top:3px; }
+  .k.today { color:var(--muted); } .k.problem { color:var(--bad); } .k.change { color:var(--accent); } .k.example { color:var(--ok); } .k.minor { color:var(--muted); }
+  .v p { margin:0; }
+  .v ol, .v ul { margin:0; padding-inline-start:20px; } .v li { margin:2px 0; }
+  .v.minor { color:var(--muted); font-size:14px; }
+  pre { background:var(--code); border:1px solid var(--line); border-radius:6px; padding:10px 12px; margin:6px 0 0; overflow-x:auto; font:13px/1.5 ui-monospace, "JetBrains Mono", Menlo, monospace; }
+  .ref { display:block; color:var(--muted); font:12px ui-monospace, Menlo, monospace; margin-top:6px; }
+  code { background:#1d222b; padding:1px 5px; border-radius:4px; font-size:14px; }
+  .opt { border:1px solid var(--line); border-radius:8px; padding:12px 16px; margin:12px 0 0; }
+  .opt > h4 { color:var(--alt); font-size:15px; margin:0 0 10px; }
+  .review { margin-top:14px; padding:8px 12px; border-inline-start:3px solid var(--warn); background:#1a1d24; font-size:14px; }
+  .decide { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:16px; padding-top:12px; border-top:1px solid var(--line); }
   .decide label { cursor:pointer; padding:4px 12px; border:1px solid var(--line); border-radius:6px; font-size:14px; user-select:none; }
   .decide input[type=radio] { display:none; }
   .decide label:has(input:checked) { border-color:currentColor; background:#1d222b; }
@@ -39,14 +46,9 @@
   .decide label.c-drop:has(input:checked) { color:var(--bad); }
   .decide label.c-option:has(input:checked) { color:var(--alt); }
   .decide textarea { flex:1 1 260px; min-height:34px; background:#0f1218; color:var(--text); border:1px solid var(--line); border-radius:6px; padding:6px 8px; font:inherit; font-size:14px; }
-  code { background:#1d222b; padding:1px 5px; border-radius:4px; font-size:13px; }
   table { width:100%; border-collapse:collapse; font-size:14px; }
   th, td { text-align:start; padding:6px 8px; border-bottom:1px solid var(--line); vertical-align:top; }
   th { color:var(--muted); font-weight:600; }
-  table.impact { margin-top:12px; font-size:13px; }
-  table.impact td:first-child { color:var(--muted); white-space:nowrap; width:1%; }
-  .unv { display:inline-block; color:var(--bad); border:1px solid #6b2f3a; border-radius:99px; padding:0 7px; font-size:12px; margin-inline-end:4px; }
-  .review { margin-top:10px; padding:8px 12px; border-inline-start:3px solid var(--warn); background:#1a1d24; font-size:14px; }
   .bar { position:fixed; inset-inline:0; bottom:0; background:#0b0d11ee; border-top:1px solid var(--line); padding:12px 20px; display:flex; gap:12px; align-items:center; justify-content:center; }
   .bar button { background:var(--accent); color:#0b0d11; border:0; border-radius:6px; padding:8px 16px; font:inherit; font-weight:600; cursor:pointer; }
   .bar span { color:var(--muted); font-size:13px; }
@@ -55,73 +57,42 @@
 <body>
 <main id="app"></main>
 <div class="bar"><button id="copy">Copy decisions</button><span id="status"></span></div>
-
 <script id="decisions" type="application/json">
 {
-  "schema": 2,
+  "schema": 3,
   "id": "YYYY-MM-DD-slug",
   "title": "Decision title",
-  "context": "What this is about, in plain words, and where the source material is.",
+  "context": "One or two sentences: what this page is about and where the source material is.",
   "done": [],
   "items": [
     {
-      "id": "D1",
-      "title": "Proposal (Validate / Redesign / Drop)",
-      "tags": ["effort S"],
+      "id": "K2",
+      "title": "Reports are cut at 1,000 rows",
+      "tags": ["framework", "effort S"],
       "rec": "Validate",
-      "risk": false,
-      "what": "What would change, concretely.",
-      "pros": ["..."],
-      "cons": ["..."],
-      "facts": { "API change": "None." },
-      "impact": [
-        { "dim": "Today", "change": "Why this exists and how it works now.", "evidence": "<code>src/x.ts:42</code>", "verified": true },
-        { "dim": "Prior art", "change": "How others solve it.", "evidence": "Source URL", "verified": true },
-        { "dim": "If dropped", "change": "What happens if nothing changes.", "evidence": "...", "verified": true },
-        { "dim": "Users", "change": "What each app or page shows differently.", "evidence": "...", "verified": true },
-        { "dim": "Code", "change": "Callers per app and package.", "evidence": "grep <code>symbol</code>: 3 hits in shopkb, 0 elsewhere", "verified": true },
-        { "dim": "Data", "change": "n/a: no schema or stored data touched.", "evidence": "No migration in the diff", "verified": true },
-        { "dim": "Platforms", "change": "Firebase and Supabase, Next and Vite, server and client.", "evidence": "...", "verified": true },
-        { "dim": "Perf / cost", "change": "Requests, bundle, quota.", "evidence": "", "verified": false },
-        { "dim": "Rollback", "change": "How to undo and what it costs.", "evidence": "...", "verified": true },
-        { "dim": "Links", "change": "n/a: no other card depends on it.", "evidence": "Page has one card", "verified": true }
-      ],
+      "risk": true,
+      "review": "Second reader: only Supabase caps reads; other adapters return everything. No misses.",
+      "todayCode": { "ref": "packages/supabase/src/crudAdapter.ts:1411", "code": "const limit = options.limit ?? 1000;\nq = q.limit(limit + 1); // server caps at 1000: row 1001 never comes" },
+      "problem": "A view with 1,500 rows comes back as 1,000 rows, with no error.",
+      "change": "A report read with no limit fetches page after page. Only the Supabase adapter changes.",
+      "changeCode": { "code": "for (let from = 0; ; from += 1000) {\n  const { data } = await q.range(from, from + 999);\n  rows.push(...data);\n  if (data.length < 1000) break;\n}" },
+      "example": "1,500 rows = 2 requests (1,000 + 500). 86 rows = 1 request, same as today.",
+      "affects": "Every Supabase report (shopkb stock, prices). App code: none.",
+      "risks": ["A huge view now loads fully instead of silently truncating."],
       "decision": null,
       "note": ""
     },
     {
-      "id": "D2",
-      "title": "Choice between alternatives",
+      "id": "K4",
+      "title": "A new row on a list with no sort",
+      "tags": ["framework"],
       "rec": "B",
-      "risk": true,
-      "review": "What the second reader found and what changed on the card.",
-      "what": "The problem, in plain words.",
-      "impact": [
-        { "dim": "Today", "change": "...", "evidence": "...", "verified": true },
-        { "dim": "Prior art", "change": "...", "evidence": "...", "verified": true },
-        { "dim": "If dropped", "change": "...", "evidence": "...", "verified": true }
-      ],
+      "risk": false,
+      "todayCode": { "ref": "packages/features/crud/src/utils/patchQueryRows.ts:128", "code": "orderBy.length > 0 ? sortedIndex(...) : bounds.after ? undefined /* not placed */ : rows.length" },
+      "problem": "isousou RecommendationsSection (limit 3, no sort): add an apartment in that district, the list does not show it until the next read.",
       "options": [
-        { "label": "A", "title": "First way", "what": "...", "pros": ["..."], "cons": ["..."], "facts": { "API change": "..." },
-          "impact": [
-            { "dim": "Users", "change": "...", "evidence": "...", "verified": true },
-            { "dim": "Code", "change": "...", "evidence": "...", "verified": true },
-            { "dim": "Data", "change": "...", "evidence": "...", "verified": true },
-            { "dim": "Platforms", "change": "...", "evidence": "...", "verified": true },
-            { "dim": "Perf / cost", "change": "...", "evidence": "...", "verified": true },
-            { "dim": "Rollback", "change": "...", "evidence": "...", "verified": true },
-            { "dim": "Links", "change": "...", "evidence": "...", "verified": true }
-          ] },
-        { "label": "B", "title": "Second way", "what": "...", "pros": ["..."], "cons": ["..."], "facts": { "API change": "..." },
-          "impact": [
-            { "dim": "Users", "change": "...", "evidence": "...", "verified": true },
-            { "dim": "Code", "change": "...", "evidence": "...", "verified": true },
-            { "dim": "Data", "change": "...", "evidence": "...", "verified": true },
-            { "dim": "Platforms", "change": "...", "evidence": "...", "verified": true },
-            { "dim": "Perf / cost", "change": "...", "evidence": "...", "verified": true },
-            { "dim": "Rollback", "change": "...", "evidence": "...", "verified": true },
-            { "dim": "Links", "change": "...", "evidence": "...", "verified": true }
-          ] }
+        { "label": "A", "title": "Framework appends it anyway", "change": "With no sort, a new row goes at the end of the first page.", "example": "The new apartment shows 4th, beyond the 3 shown: still invisible.", "affects": "Every unsorted list.", "risks": ["Order is arbitrary without a sort: any placement is a guess."] },
+        { "label": "B", "title": "Give the list a sort", "change": "No framework change. isousou adds an order:", "changeCode": { "code": "limit: 3,\norderBy: [{ field: 'created_at', direction: 'desc' }]," }, "example": "A new apartment shows first in the recommendations, no refetch.", "affects": "isousou RecommendationsSection only." }
       ],
       "decision": null,
       "note": ""
@@ -130,36 +101,37 @@
   "after": []
 }
 </script>
-
 <script>
 const D = JSON.parse(document.getElementById('decisions').textContent);
 document.title = D.title;
-const str = s => String(s ?? ''); // fields may hold inline HTML (<code>, <b>): authored by the agent, not user input
-const list = a => (a && a.length) ? `<ul>${a.map(x => `<li>${str(x)}</li>`).join('')}</ul>` : '<p>—</p>';
-const facts = f => f ? Object.entries(f).map(([k, v]) => `<div><h4>${str(k)}</h4><p>${str(v)}</p></div>`).join('') : '';
-const impact = rows => (rows && rows.length) ? `<table class="impact"><tr><th>Impact</th><th>What changes</th><th>Evidence</th></tr>${rows.map(r => `<tr><td>${str(r.dim)}</td><td>${str(r.change)}</td><td>${r.verified ? '' : '<span class="unv">Unverified</span>'}${str(r.evidence)}</td></tr>`).join('')}</table>` : '';
-const block = o => `<p>${str(o.what)}</p><div class="grid"><div><h4>Pros</h4>${list(o.pros)}</div><div><h4>Cons / trade-offs</h4>${list(o.cons)}</div>${facts(o.facts)}</div>${impact(o.impact)}`;
+const str = s => String(s ?? ''); // text fields may hold inline HTML (<code>, <b>): authored by the agent, not user input
+const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); // code is shown as written
+const prose = v => Array.isArray(v) ? `<ol>${v.map(x => `<li>${str(x)}</li>`).join('')}</ol>` : `<p>${str(v)}</p>`;
+const codeBlock = c => c ? `<pre>${esc(c.code)}</pre>${c.ref ? `<span class="ref">${esc(c.ref)}</span>` : ''}` : '';
+const row = (key, label, textVal, code, minor) => (textVal || code)
+  ? `<div class="k ${minor ? 'minor' : key}">${label}</div><div class="v${minor ? ' minor' : ''}">${textVal ? prose(textVal) : ''}${codeBlock(code)}</div>` : '';
+const risksRow = r => (r && r.length) ? `<div class="k minor">Risks</div><div class="v minor"><ul>${r.map(x => `<li>${str(x)}</li>`).join('')}</ul></div>` : '';
+const changeRows = o => row('change', 'Change', o.change, o.changeCode) + row('example', 'Example', o.example) + row('minor', 'Affects', o.affects, null, true) + risksRow(o.risks);
 const choicesOf = it => it.choices
   ?? (it.options ? [...it.options.map(o => o.label), 'Redesign', 'Drop'] : ['Validate', 'Redesign', 'Drop']);
 const cls = c => ['Validate', 'Redesign', 'Drop'].includes(c) ? 'c-' + c.toLowerCase() : 'c-option';
-
 let html = `<h1>${str(D.title)}</h1><p class="sub">${str(D.context)}</p>`;
 if (D.done && D.done.length) {
   html += `<h2>Already done (no decision needed)</h2><table><tr><th>Item</th><th>State</th></tr>${D.done.map(d => `<tr><td>${str(d.item)}</td><td>${str(d.state)}</td></tr>`).join('')}</table>`;
 }
 html += `<h2>Decisions</h2>`;
 for (const it of D.items) {
-  const tags = (it.tags || []).map(t => `<span class="tag">${str(t)}</span>`).join('') + (it.rec ? `<span class="tag rec">Rec. ${str(it.rec)}</span>` : '');
-  const body = it.options
-    ? `<p>${str(it.what)}</p>${impact(it.impact)}${it.options.map(o => `<div class="opt"><h4>${str(o.label)} · ${str(o.title)}</h4>${block(o)}</div>`).join('')}`
-    : block(it);
+  const tags = (it.tags || []).map(t => `<span class="tag">${str(t)}</span>`).join('')
+    + (it.risk ? `<span class="tag risk">second read</span>` : '')
+    + (it.rec ? `<span class="tag rec">Rec. ${str(it.rec)}</span>` : '');
+  const head = `<div class="rows">${row('today', 'Today', it.today, it.todayCode)}${row('problem', 'Problem', it.problem)}${it.options ? row('minor', 'Affects', it.affects, null, true) : changeRows(it)}</div>`;
+  const opts = it.options ? it.options.map(o => `<div class="opt"><h4>${str(o.label)} · ${str(o.title)}</h4><div class="rows">${changeRows(o)}</div></div>`).join('') : '';
   const radios = choicesOf(it).map(c => `<label class="${cls(c)}"><input type="radio" name="${str(it.id)}" value="${str(c)}"${it.decision === c ? ' checked' : ''}><span>${str(c)}</span></label>`).join('');
-  html += `<section class="card${it.decision ? ' decided' : ''}"><h3>${str(it.id)} · ${str(it.title)}</h3><div class="meta">${tags}</div>${body}${it.review ? `<p class="review"><b>Second read:</b> ${str(it.review)}</p>` : ''}
+  html += `<section class="card${it.decision ? ' decided' : ''}"><h3>${str(it.id)} · ${str(it.title)}</h3><div class="meta">${tags}</div>${head}${opts}${it.review ? `<p class="review"><b>Second read:</b> ${str(it.review)}</p>` : ''}
     <div class="decide">${radios}<textarea data-note="${str(it.id)}" placeholder="Note (what to redesign, why drop…)">${str(it.note)}</textarea></div></section>`;
 }
 if (D.after && D.after.length) html += `<h2>If validated, in this order</h2><ol>${D.after.map(a => `<li>${str(a)}</li>`).join('')}</ol>`;
 document.getElementById('app').innerHTML = html;
-
 const status = document.getElementById('status');
 const count = () => { status.textContent = `${document.querySelectorAll('.decide input:checked').length} / ${D.items.length} decided`; };
 document.addEventListener('change', count); count();

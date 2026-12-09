@@ -110,7 +110,7 @@ Loops, AFK runs and subagents must never stall on a permission prompt: one promp
 ## DoNotDev: owner workflow (framework author)
 - The owner authors the framework (`/data/ws/dndev`) and owns the apps built on it (`/data/ws/isousou`, `shopkb`, `kbeauty`, any future one).
 - Production = published `@donotdev/*` from npm, installed by `bun install`. Deploy = `git push` to `main`; Vercel CI builds. Deploy status: Vercel API, token in the app's `.dndev.secrets`.
-- `dn pack --install` = the owner's local check of an unreleased framework build against his apps (framework fix or upgrade, or a framework feature an app needs). It never ships; `bun install` puts npm back.
+- `dn pack --install` = the owner's local check of an unreleased framework build against his apps (framework fix or upgrade, or a framework feature an app needs). The owner may ship it: `dn deploy` builds what is installed, pack included (decision 2026-12-07-entity-rules-next C3); git-push builds on Vercel install from npm. The "npm only" rule is for consumers. `bun install` puts npm back.
 - An app-side bug found while a pack is installed: confirm it on the npm version before calling it live.
 
 ## Claude Code (model routing)

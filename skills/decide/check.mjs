@@ -25,7 +25,7 @@ function text(obj, key, where, errs) {
   if (n > MAX[key]) errs.push(`${where}: "${key}" is ${n} chars, max ${MAX[key]}: cut it to what the owner needs to decide`);
 }
 
-const labelOf = (o, i) => String(o.label ?? i + 1);
+const labelOf = (o, i) => String(o.label ?? String.fromCharCode(65 + i));
 
 function choicesOf(it) {
   return it.choices ?? (it.options.length > 1 ? [...it.options.map(labelOf), 'Redesign', 'Drop'] : ['Validate', 'Redesign', 'Drop']);

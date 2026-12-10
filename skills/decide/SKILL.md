@@ -22,7 +22,7 @@ The owner answers decisions on a page, not in chat. Every decision request uses 
 | **Proposed** (1 to 3) | each behaviour the owner could get | "A view that pre-counts what the header needs, read on the homepage." |
 | **Trade-offs** (per proposal) | what each costs or risks, from the impact analysis | "Fast. Needs a new view (migration) and the framework's way to read it." |
 
-Then **Recommendation**: the option you recommend and why, one sentence ("2, because UX (performance) matters most").
+Then **Recommendation**: the option you recommend and why, one sentence ("B, because UX (performance) matters most").
 
 Writing rules:
 - The owner's words, real names, real numbers. No jargon, no restating the title.
@@ -75,7 +75,7 @@ card:    { id, title ≤90, tags[]?, risk, secondRead?, today ≤300, issue ≤3
 option:  { label?, behaviour ≤300, tradeoffs (string or list, ≤400 in all), checked: [dimension] }
 
 choices: 1 option → Validate / Redesign / Drop
-         2+ options → the labels (default "1", "2", …) + Redesign + Drop
+         2+ options → the labels (default "A", "B", "C") + Redesign + Drop
          custom: "choices": ["Yes","No"] (only when the defaults do not fit)
 ```
 

@@ -9,7 +9,7 @@
   Fill ONLY the JSON data block (the script element with id "decisions", type application/json). Never edit the CSS/JS below:
   every decision page looks and behaves the same. check.mjs (next to this file) validates the block; a PostToolUse hook runs it.
   Schema 4: a card = today, issue, 1+ options { label?, behaviour, tradeoffs, checked[] }, rec, why, risk (+ secondRead when risk).
-  Choices: 1 option = Validate/Redesign/Drop; 2+ options = option labels (default "1", "2"...) + Redesign + Drop.
+  Choices: 1 option = Validate/Redesign/Drop; 2+ options = option labels (default "A", "B"...) + Redesign + Drop.
 -->
 <style>
   :root { --bg:#0f1115; --panel:#161a21; --line:#262c36; --text:#e6e9ef; --muted:#9aa3b2; --accent:#7aa2f7; --ok:#7dcfa0; --warn:#e0af68; --bad:#f7768e; --alt:#bb9af7; }
@@ -75,10 +75,10 @@
       "today": "Doesn't exist.",
       "issue": "Users don't know what changed or where to go.",
       "options": [
-        { "label": "1", "behaviour": "Fetch all products on the homepage and show the count.", "tradeoffs": "Lighthouse score and bandwidth: the whole catalogue downloads during FCP.", "checked": ["callers", "platforms", "data", "perf", "rollback", "prior art"] },
-        { "label": "2", "behaviour": "A view that pre-counts what the header needs, read on the homepage.", "tradeoffs": ["Fast: one small read at load.", "Needs a new view (migration) and the framework's way to read it."], "checked": ["callers", "platforms", "data", "perf", "rollback", "prior art"] }
+        { "label": "A", "behaviour": "Fetch all products on the homepage and show the count.", "tradeoffs": "Lighthouse score and bandwidth: the whole catalogue downloads during FCP.", "checked": ["callers", "platforms", "data", "perf", "rollback", "prior art"] },
+        { "label": "B", "behaviour": "A view that pre-counts what the header needs, read on the homepage.", "tradeoffs": ["Fast: one small read at load.", "Needs a new view (migration) and the framework's way to read it."], "checked": ["callers", "platforms", "data", "perf", "rollback", "prior art"] }
       ],
-      "rec": "2",
+      "rec": "B",
       "why": "UX (performance) matters most.",
       "decision": null,
       "note": ""
@@ -93,7 +93,7 @@ document.title = D.title;
 const str = s => String(s ?? ''); // text fields may hold inline HTML (<code>, <b>): authored by the agent, not user input
 const list = v => Array.isArray(v) ? `<ul>${v.map(x => `<li>${str(x)}</li>`).join('')}</ul>` : `<p>${str(v)}</p>`;
 const row = (key, label, val) => `<div class="k ${key}">${label}</div><div class="v">${list(val)}</div>`;
-const labelOf = (o, i) => str(o.label ?? i + 1);
+const labelOf = (o, i) => str(o.label ?? String.fromCharCode(65 + i));
 const choicesOf = it => it.choices
   ?? (it.options.length > 1 ? [...it.options.map(labelOf), 'Redesign', 'Drop'] : ['Validate', 'Redesign', 'Drop']);
 const cls = c => ['Validate', 'Redesign', 'Drop'].includes(c) ? 'c-' + c.toLowerCase() : 'c-option';

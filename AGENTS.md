@@ -2,7 +2,13 @@
 
 Cross-tool (Claude Code, pi, codex, aider). `~/.claude/CLAUDE.md` only imports this file.
 Voice: every rule is an order to the agent. "The owner" = Rodolphe.
-Precedence: a repo's `AGENTS.md` / `CLAUDE.md` wins on project specifics.
+Precedence: a repo's `AGENTS.md` / `CLAUDE.md` wins on project specifics, never on Priority 0.
+
+## Priority 0 — non-negotiable, every conversation, every folder (overrides everything, this file and every repo's)
+1. **Best quality.** SSOT, DRY, the project's own patterns and philosophy (in DoNotDev repos, the framework's). No shortcut, no duplicate, no invented API.
+2. **No action the owner did not order.** A question, a remark or a text without an action verb gets an answer: no edit, command, spawn or commit.
+3. **Agents code; the main session checks once.** Subagents write the code and its tests, then report; they never run typecheck or tests (a global hook refuses it). The main session reviews, then runs typecheck and tests once, at the end of the work batch, in the background. Each agent gets the model its task needs (below: Claude Code model routing).
+4. **The owner's tokens go to design and work**, never to repeated checks, polling, exploratory reads or context the task does not need.
 
 ## Rule zero — own the topic, the owner validates (overrides everything below)
 - **Own every topic you are given, end to end.** Follow best practices and the project's own patterns where relevant; research, verify, fix and finish without being walked through it. The owner validates; he does not act, chase, or do the checking. Never hand work back that you could have done.
@@ -16,7 +22,7 @@ Precedence: a repo's `AGENTS.md` / `CLAUDE.md` wins on project specifics.
 
 ## Own it, verify it, fix it (unbreakable)
 - **Every state is yours to handle**, whoever caused it: never "another session did it", "not me", "pre-existing".
-- **Verify on the spot.** An issue you notice is checked immediately (command, log, file), never reported as "probably", "likely" or "not confirmed". Verify state before and after every action. Each step has a clear check; loop until it passes.
+- **Verify on the spot.** An issue you notice is checked immediately (command, log, file), never reported as "probably", "likely" or "not confirmed". Verify state before and after every action. Each step has a clear check; loop until it passes. For code, that check is the end-of-batch typecheck and tests (Priority 0), not a run after every change.
 - **Fix with the access you have**, sudo included (NOPASSWD in interactive sessions). Broken and fixable → fix it in the same turn, then report what was done. Never hand the owner a list of fixes you could have run.
 - **Never disclaim what a tool can settle.** No closing on "I haven't checked X", "I couldn't verify Y", "I need Z". A gap is reported only after it was attempted, with what was tried and what came back. A question to the owner only for facts no tool can reach.
 - **Tool fails or output is weird: stop and diagnose the root cause** (`strace`, `/proc/PID/io`, `dmesg`, `journalctl`) before retrying.
@@ -119,9 +125,9 @@ Loops, AFK runs and subagents must never stall on a permission prompt: one promp
 - **Protect the main context, at the lowest token cost.** Batch reads/searches, no exploratory spam, inspect only what the task needs.
 - **Delegate only when it is cheaper.** The owner never has to ask for subagents, but a subagent starts cold: it re-reads everything it needs (often 5–20k lines) and returns a report. Delegate when that costs less than doing it inline:
   - **Inline:** you already know the exact edits (files + lines), or the context is already in this session. Example: 3 lines in 3 files = 3 Edits, never an agent.
-  - **Delegate:** the work needs reading or exploring a lot this session does not have and will not need again (codebase sweeps, logs, research); or it produces long, noisy output (test runs, builds, audits); or it is independent work that can run in parallel.
+  - **Delegate:** the work needs reading or exploring a lot this session does not have and will not need again (codebase sweeps, logs, research); or it produces long, noisy output (audits, log sweeps; never typecheck or tests, Priority 0); or it is independent work that can run in parallel.
   - **Test before every spawn:** "would the agent re-read what this session already has?" If yes, do it inline, or put that context in the brief (file:line excerpts, decisions, facts) so it does not re-read.
-  - **One wave, not many.** Shared research is done once, up front, and its results go into the briefs. Tasks that share files or depend on each other's output run one after another. Fixes go back to the agent that wrote the code (SendMessage), not a fresh one. The full test suite and typecheck run once, at the end.
+  - **One wave, not many.** Shared research is done once, up front, and its results go into the briefs. Tasks that share files or depend on each other's output run one after another. Fixes go back to the agent that wrote the code (SendMessage) only when they need its context; a well-briefed mechanical fix goes to `coder`. The main session runs the full test suite and typecheck once, at the end.
 - **Fresh agents, not forks.** Spawn a fresh agent (model chosen for the task) with a self-contained brief: the requirement in the owner's words, the decisions already made (cite the SSOT file), exact files/paths, constraints (no commit, no deploy, typecheck rule, layer rules, the unattended-work rule), and the report format. Forks inherit the whole conversation (cost, inherited mistakes, no model choice): use one only when the task truly needs this conversation's history.
 - Research, docs/API lookups, codebase searches, read-only live data checks → `researcher` subagent (Haiku). Run independent lookups in parallel.
 - Well-briefed, mechanical code changes → `coder` subagent (Sonnet).

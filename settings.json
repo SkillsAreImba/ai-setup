@@ -35,6 +35,15 @@
             "command": "bash \"$HOME/.claude/hooks/dndev.sh\" guard-write"
           }
         ]
+      },
+      {
+        "matcher": "Bash|mcp__donotdev__run_typecheck",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$HOME/.claude/hooks/subagent-no-checks.sh\""
+          }
+        ]
       }
     ],
     "SessionStart": [

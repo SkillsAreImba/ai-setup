@@ -8,9 +8,11 @@
   Decision page template (skill: ~/.claude/skills/decide/SKILL.md).
   Fill ONLY the JSON data block (the script element with id "decisions", type application/json). Never edit the CSS/JS below:
   every decision page looks and behaves the same. check.mjs (next to this file) validates the block; a PostToolUse hook runs it.
+  Schema 4: a card = today, issue, 1+ options { label?, behaviour, tradeoffs, checked[] }, rec, why, risk (+ secondRead when risk).
+  Choices: 1 option = Validate/Redesign/Drop; 2+ options = option labels (default "1", "2"...) + Redesign + Drop.
 -->
 <style>
-  :root { --bg:#0f1115; --panel:#161a21; --line:#262c36; --text:#e6e9ef; --muted:#9aa3b2; --accent:#7aa2f7; --ok:#7dcfa0; --warn:#e0af68; --bad:#f7768e; --alt:#bb9af7; --code:#0b0d11; }
+  :root { --bg:#0f1115; --panel:#161a21; --line:#262c36; --text:#e6e9ef; --muted:#9aa3b2; --accent:#7aa2f7; --ok:#7dcfa0; --warn:#e0af68; --bad:#f7768e; --alt:#bb9af7; }
   * { box-sizing:border-box; }
   body { margin:0; background:var(--bg); color:var(--text); font:16px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; }
   main { max-width:980px; margin:0 auto; padding:32px 20px 120px; }
@@ -23,20 +25,18 @@
   .meta { margin-bottom:12px; }
   .tag { display:inline-block; font-size:12px; padding:1px 8px; border-radius:99px; border:1px solid var(--line); margin-inline-end:6px; color:var(--muted); }
   .tag.rec { color:var(--ok); border-color:#2f5a44; }
-  .tag.risk { color:var(--warn); border-color:#5a4a2f; }
-  .rows { display:grid; grid-template-columns:92px 1fr; gap:10px 16px; align-items:start; }
+  .rows { display:grid; grid-template-columns:120px 1fr; gap:10px 16px; align-items:start; }
   @media (max-width:640px){ .rows { grid-template-columns:1fr; gap:2px 0; } .rows > .k { margin-top:8px; } }
   .k { font-size:12px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; padding-top:3px; }
-  .k.today { color:var(--muted); } .k.problem { color:var(--bad); } .k.change { color:var(--accent); } .k.example { color:var(--ok); } .k.minor { color:var(--muted); }
+  .k.today { color:var(--muted); } .k.issue { color:var(--bad); } .k.behaviour { color:var(--accent); } .k.tradeoffs { color:var(--warn); } .k.rec { color:var(--ok); }
   .v p { margin:0; }
-  .v ol, .v ul { margin:0; padding-inline-start:20px; } .v li { margin:2px 0; }
-  .v.minor { color:var(--muted); font-size:14px; }
-  pre { background:var(--code); border:1px solid var(--line); border-radius:6px; padding:10px 12px; margin:6px 0 0; overflow-x:auto; font:13px/1.5 ui-monospace, "JetBrains Mono", Menlo, monospace; }
-  .ref { display:block; color:var(--muted); font:12px ui-monospace, Menlo, monospace; margin-top:6px; }
+  .v ul { margin:0; padding-inline-start:20px; } .v li { margin:2px 0; }
   code { background:#1d222b; padding:1px 5px; border-radius:4px; font-size:14px; }
   .opt { border:1px solid var(--line); border-radius:8px; padding:12px 16px; margin:12px 0 0; }
   .opt > h4 { color:var(--alt); font-size:15px; margin:0 0 10px; }
-  .review { margin-top:14px; padding:8px 12px; border-inline-start:3px solid var(--warn); background:#1a1d24; font-size:14px; }
+  .checked { margin:10px 0 0; color:var(--muted); font-size:13px; }
+  .review { margin:12px 0 0; padding:6px 12px; border-inline-start:3px solid var(--warn); color:var(--muted); font-size:14px; }
+  .rows.final { margin-top:14px; }
   .decide { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:16px; padding-top:12px; border-top:1px solid var(--line); }
   .decide label { cursor:pointer; padding:4px 12px; border:1px solid var(--line); border-radius:6px; font-size:14px; user-select:none; }
   .decide input[type=radio] { display:none; }
@@ -59,41 +59,27 @@
 <div class="bar"><button id="copy">Copy decisions</button><span id="status"></span></div>
 <script id="decisions" type="application/json">
 {
-  "schema": 3,
-  "id": "YYYY-MM-DD-slug",
-  "title": "Decision title",
-  "context": "One or two sentences: what this page is about and where the source material is.",
+  "schema": 4,
+  "id": "2026-12-10-header-badges",
+  "title": "Header link badges",
+  "context": "Example page. Source: header navigation (src/layout/Header.tsx).",
+  "domain": "code",
   "done": [],
   "items": [
     {
-      "id": "K2",
-      "title": "Reports are cut at 1,000 rows",
-      "tags": ["framework", "effort S"],
-      "rec": "Validate",
+      "id": "D1",
+      "title": "Product count badge on header links",
+      "tags": ["app", "effort M"],
       "risk": true,
-      "review": "Second reader: only Supabase caps reads; other adapters return everything. No misses.",
-      "todayCode": { "ref": "packages/supabase/src/crudAdapter.ts:1411", "code": "const limit = options.limit ?? 1000;\nq = q.limit(limit + 1); // server caps at 1000: row 1001 never comes" },
-      "problem": "A view with 1,500 rows comes back as 1,000 rows, with no error.",
-      "change": "A report read with no limit fetches page after page. Only the Supabase adapter changes.",
-      "changeCode": { "code": "for (let from = 0; ; from += 1000) {\n  const { data } = await q.range(from, from + 999);\n  rows.push(...data);\n  if (data.length < 1000) break;\n}" },
-      "example": "1,500 rows = 2 requests (1,000 + 500). 86 rows = 1 request, same as today.",
-      "affects": "Every Supabase report (shopkb stock, prices). App code: none.",
-      "risks": ["A huge view now loads fully instead of silently truncating."],
-      "decision": null,
-      "note": ""
-    },
-    {
-      "id": "K4",
-      "title": "A new row on a list with no sort",
-      "tags": ["framework"],
-      "rec": "B",
-      "risk": false,
-      "todayCode": { "ref": "packages/features/crud/src/utils/patchQueryRows.ts:128", "code": "orderBy.length > 0 ? sortedIndex(...) : bounds.after ? undefined /* not placed */ : rows.length" },
-      "problem": "isousou RecommendationsSection (limit 3, no sort): add an apartment in that district, the list does not show it until the next read.",
+      "secondRead": "no misses",
+      "today": "Doesn't exist.",
+      "issue": "Users don't know what changed or where to go.",
       "options": [
-        { "label": "A", "title": "Framework appends it anyway", "change": "With no sort, a new row goes at the end of the first page.", "example": "The new apartment shows 4th, beyond the 3 shown: still invisible.", "affects": "Every unsorted list.", "risks": ["Order is arbitrary without a sort: any placement is a guess."] },
-        { "label": "B", "title": "Give the list a sort", "change": "No framework change. isousou adds an order:", "changeCode": { "code": "limit: 3,\norderBy: [{ field: 'created_at', direction: 'desc' }]," }, "example": "A new apartment shows first in the recommendations, no refetch.", "affects": "isousou RecommendationsSection only." }
+        { "label": "1", "behaviour": "Fetch all products on the homepage and show the count.", "tradeoffs": "Lighthouse score and bandwidth: the whole catalogue downloads during FCP.", "checked": ["callers", "platforms", "data", "perf", "rollback", "prior art"] },
+        { "label": "2", "behaviour": "A view that pre-counts what the header needs, read on the homepage.", "tradeoffs": ["Fast: one small read at load.", "Needs a new view (migration) and the framework's way to read it."], "checked": ["callers", "platforms", "data", "perf", "rollback", "prior art"] }
       ],
+      "rec": "2",
+      "why": "UX (performance) matters most.",
       "decision": null,
       "note": ""
     }
@@ -105,15 +91,11 @@
 const D = JSON.parse(document.getElementById('decisions').textContent);
 document.title = D.title;
 const str = s => String(s ?? ''); // text fields may hold inline HTML (<code>, <b>): authored by the agent, not user input
-const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); // code is shown as written
-const prose = v => Array.isArray(v) ? `<ol>${v.map(x => `<li>${str(x)}</li>`).join('')}</ol>` : `<p>${str(v)}</p>`;
-const codeBlock = c => c ? `<pre>${esc(c.code)}</pre>${c.ref ? `<span class="ref">${esc(c.ref)}</span>` : ''}` : '';
-const row = (key, label, textVal, code, minor) => (textVal || code)
-  ? `<div class="k ${minor ? 'minor' : key}">${label}</div><div class="v${minor ? ' minor' : ''}">${textVal ? prose(textVal) : ''}${codeBlock(code)}</div>` : '';
-const risksRow = r => (r && r.length) ? `<div class="k minor">Risks</div><div class="v minor"><ul>${r.map(x => `<li>${str(x)}</li>`).join('')}</ul></div>` : '';
-const changeRows = o => row('change', 'Change', o.change, o.changeCode) + row('example', 'Example', o.example) + row('minor', 'Affects', o.affects, null, true) + risksRow(o.risks);
+const list = v => Array.isArray(v) ? `<ul>${v.map(x => `<li>${str(x)}</li>`).join('')}</ul>` : `<p>${str(v)}</p>`;
+const row = (key, label, val) => `<div class="k ${key}">${label}</div><div class="v">${list(val)}</div>`;
+const labelOf = (o, i) => str(o.label ?? i + 1);
 const choicesOf = it => it.choices
-  ?? (it.options ? [...it.options.map(o => o.label), 'Redesign', 'Drop'] : ['Validate', 'Redesign', 'Drop']);
+  ?? (it.options.length > 1 ? [...it.options.map(labelOf), 'Redesign', 'Drop'] : ['Validate', 'Redesign', 'Drop']);
 const cls = c => ['Validate', 'Redesign', 'Drop'].includes(c) ? 'c-' + c.toLowerCase() : 'c-option';
 let html = `<h1>${str(D.title)}</h1><p class="sub">${str(D.context)}</p>`;
 if (D.done && D.done.length) {
@@ -122,12 +104,13 @@ if (D.done && D.done.length) {
 html += `<h2>Decisions</h2>`;
 for (const it of D.items) {
   const tags = (it.tags || []).map(t => `<span class="tag">${str(t)}</span>`).join('')
-    + (it.risk ? `<span class="tag risk">second read</span>` : '')
     + (it.rec ? `<span class="tag rec">Rec. ${str(it.rec)}</span>` : '');
-  const head = `<div class="rows">${row('today', 'Today', it.today, it.todayCode)}${row('problem', 'Problem', it.problem)}${it.options ? row('minor', 'Affects', it.affects, null, true) : changeRows(it)}</div>`;
-  const opts = it.options ? it.options.map(o => `<div class="opt"><h4>${str(o.label)} · ${str(o.title)}</h4><div class="rows">${changeRows(o)}</div></div>`).join('') : '';
+  const clean = it.risk && str(it.secondRead).trim().toLowerCase() === 'no misses';
+  const warn = it.risk && it.secondRead && !clean ? `<p class="review">Second read: ${str(it.secondRead)}</p>` : '';
+  const multi = it.options.length > 1;
+  const opts = it.options.map((o, i) => `<div class="opt"><h4>Proposed${multi ? ' ' + labelOf(o, i) : ''}</h4><div class="rows">${row('behaviour', 'Behaviour', o.behaviour)}${row('tradeoffs', 'Trade-offs', o.tradeoffs)}</div><p class="checked">Checked: ${[...(o.checked || []), ...(clean ? ['second read'] : [])].map(str).join(' · ')}</p></div>`).join('');
   const radios = choicesOf(it).map(c => `<label class="${cls(c)}"><input type="radio" name="${str(it.id)}" value="${str(c)}"${it.decision === c ? ' checked' : ''}><span>${str(c)}</span></label>`).join('');
-  html += `<section class="card${it.decision ? ' decided' : ''}"><h3>${str(it.id)} · ${str(it.title)}</h3><div class="meta">${tags}</div>${head}${opts}${it.review ? `<p class="review"><b>Second read:</b> ${str(it.review)}</p>` : ''}
+  html += `<section class="card${it.decision ? ' decided' : ''}"><h3>${str(it.id)} · ${str(it.title)}</h3><div class="meta">${tags}</div><div class="rows">${row('today', 'Today', it.today)}${row('issue', 'Issue', it.issue)}</div>${opts}${warn}<div class="rows final">${row('rec', 'Recommendation', `${str(it.rec)} — ${str(it.why)}`)}</div>
     <div class="decide">${radios}<textarea data-note="${str(it.id)}" placeholder="Note (what to redesign, why drop…)">${str(it.note)}</textarea></div></section>`;
 }
 if (D.after && D.after.length) html += `<h2>If validated, in this order</h2><ol>${D.after.map(a => `<li>${str(a)}</li>`).join('')}</ol>`;
